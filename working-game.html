@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Gals Panic - 動作版</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            color: #fff;
+            font-family: monospace;
+        }
+        canvas {
+            border: 2px solid #fff;
+            background: #111;
+        }
+        #controls {
+            margin-top: 10px;
+        }
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            font-size: 16px;
+            background: #333;
+            color: #fff;
+            border: 1px solid #fff;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #555;
+        }
+        #info {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Gals Panic Game</h1>
+    <canvas id="gameCanvas" width="640" height="480"></canvas>
+    <div id="controls">
+        <button onclick="startGame()">START GAME</button>
+        <button onclick="resetGame()">RESET</button>
+        <div>矢印キー: 移動 | スペース: ライン描画開始/終了</div>
+        <div id="info">
+            <div>占有率: <span id="occupancy">0</span>%</div>
+            <div>状態: <span id="status">待機中</span></div>
+        </div>
+    </div>
+
+    <script>
+        // ゲーム設定
+        const GRID_WIDTH = 80;
+        const GRID_HEIGHT = 60;
+        const TILE_SIZE = 8;
+        
+        // ゲーム状態
+        let gameRunning = false;
+        let player = { 
+            x: 40, // グリッド座標
+            y: 30, 
+            drawing: false, 
+            linePoints: [],
+            onBorder: true
+        };
+        
+        let grid = []; // 0=空白, 1=境界線, 2=占有済み, 3=ライン
+        let occupancyRate = 0;
+        
+        // 敵
+        let enemies = [
+            { x: 300, y: 200, vx: 1, vy: 0.7 },
+            { x: 100, y: 300, vx: -0.8, vy: -1.2 }
+        ];
+
+        // Canvas設定
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // バニー背景画像（SVG）
+        const bunnyImage = new Image();
+        bunnyImage.src = 'data:image/svg+xml;base64,' + btoa(`
+            <svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="40" cy="50" rx="25" ry="20" fill="#ffe4b5" stroke="#4a4a4a" stroke-width="2"/>
+                <ellipse cx="30" cy="25" rx="8" ry="15" fill="#ffe4b5" stroke="#4a4a4a" stroke-width="2"/>
+                <ellipse cx="50" cy="25" rx="8" ry="15" fill="#ffe4b5" stroke="#4a4a4a" stroke-width="2"/>
+                <ellipse cx="30" cy="25" rx="4" ry="8" fill="#ffb6c1"/>
+                <ellipse cx="50" cy="25" rx="4" ry="8" fill="#ffb6c1"/>
+                <rect x="25" y="42" width="30" height="8" rx="2" fill="#222"/>
+                <rect x="28" y="44" width="12" height="4" rx="1" fill="#444"/>
+                <rect x="40" y="44" width="12" height="4" rx="1" fill="#444"/>
+                <path d="M 35 55 Q 40 58 45 55" fill="none" stroke="#4a4a4a" stroke-width="2"/>
+            </svg>
+        `);
+
+        // グリッド初期化
+        function initGrid() {
+            grid = [];
+            for(let y = 0; y < GRID_HEIGHT; y++) {
+                grid[y] = [];
+                for(let x = 0; x < GRID_WIDTH; x++) {
+                    if(x === 0 || x === GRID_WIDTH-1 || y === 0 || y === GRID_HEIGHT-1) {
+                        grid[y][x] = 1; // 境界線
+                    } else {
+                        grid[y][x] = 0; // 空白
+                    }
+                }
+            }
+            occupancyRate = 0;
+            updateInfo();
+        }
+
+        // キー入力
+        let keys = {};
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if(e.key === ' ') {
+                e.preventDefault();
+                handleSpaceKey();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        function handleSpaceKey() {
+            if(!gameRunning) return;
+            
+            if(!player.drawing && player.onBorder) {
+                // ライン描画開始
+                player.drawing = true;
+                player.linePoints = [{x: player.x, y: player.y}];
+                document.getElementById('status').textContent = 'ライン描画中';
+            } else if(player.drawing) {
+                // ライン描画終了 - 陣取り判定
+                finishLine();
+            }
+        }
+
+        // プレイヤー更新
+        function updatePlayer() {
+            if(!gameRunning) return;
+            
+            let moved = false;
+            let newX = player.x;
+            let newY = player.y;
+
+            if(keys['ArrowLeft'] || keys['a'] || keys['A']) { newX--; moved = true; }
+            if(keys['ArrowRight'] || keys['d'] || keys['D']) { newX++; moved = true; }
+            if(keys['ArrowUp'] || keys['w'] || keys['W']) { newY--; moved = true; }
+            if(keys['ArrowDown'] || keys['s'] || keys['S']) { newY++; moved = true; }
+
+            if(moved && isValidMove(newX, newY)) {
+                player.x = newX;
+                player.y = newY;
+                
+                // ライン描画中なら点を追加
+                if(player.drawing) {
+                    player.linePoints.push({x: player.x, y: player.y});
+                    
+                    // 境界線に戻ったら自動完了
+                    if(grid[player.y][player.x] === 1 || grid[player.y][player.x] === 2) {
+                        finishLine();
+                    }
+                }
+                
+                // プレイヤーの状態更新
+                updatePlayerState();
+            }
+        }
+
+        function isValidMove(x, y) {
+            if(x < 0 || x >= GRID_WIDTH || y < 0 || y >= GRID_HEIGHT) return false;
+            
+            if(player.drawing) {
+                // ライン描画中は空白エリアのみ移動可能
+                return grid[y][x] === 0 || grid[y][x] === 1 || grid[y][x] === 2;
+            } else {
+                // 通常時は境界線と占有済みエリアのみ移動可能
+                return grid[y][x] === 1 || grid[y][x] === 2;
+            }
+        }
+
+        function updatePlayerState() {
+            const tile = grid[player.y][player.x];
+            player.onBorder = (tile === 1 || tile === 2);
+        }
+
+        function finishLine() {
+            if(player.linePoints.length < 3) {
+                // 線が短すぎる
+                player.drawing = false;
+                player.linePoints = [];
+                document.getElementById('status').textContent = '線が短すぎます';
+                return;
+            }
+
+            // フラッドフィルで領域を塗りつぶし
+            fillEnclosedArea();
+            
+            player.drawing = false;
+            player.linePoints = [];
+            updatePlayerState();
+            calculateOccupancy();
+            document.getElementById('status').textContent = `陣取り成功！ 占有率: ${occupancyRate}%`;
+        }
+
+        function fillEnclosedArea() {
+            // 簡易実装: ラインで囲まれた領域を探して塗りつぶし
+            // まずラインを描画
+            player.linePoints.forEach(point => {
+                if(point.x >= 0 && point.x < GRID_WIDTH && point.y >= 0 && point.y < GRID_HEIGHT) {
+                    if(grid[point.y][point.x] === 0) {
+                        grid[point.y][point.x] = 3; // ライン
+                    }
+                }
+            });
+
+            // 外側から内側を判定（簡易版）
+            let filled = [];
+            for(let y = 1; y < GRID_HEIGHT-1; y++) {
+                for(let x = 1; x < GRID_WIDTH-1; x++) {
+                    if(grid[y][x] === 0) {
+                        // この点が囲まれているかチェック（レイキャスト）
+                        if(isPointEnclosed(x, y)) {
+                            filled.push({x, y});
+                        }
+                    }
+                }
+            }
+
+            // 囲まれた領域を塗りつぶし
+            filled.forEach(point => {
+                grid[point.y][point.x] = 2;
+            });
+
+            // ラインを削除
+            for(let y = 0; y < GRID_HEIGHT; y++) {
+                for(let x = 0; x < GRID_WIDTH; x++) {
+                    if(grid[y][x] === 3) {
+                        grid[y][x] = 0;
+                    }
+                }
+            }
+        }
+
+        function isPointEnclosed(x, y) {
+            // 右方向にレイを飛ばして境界線との交差数をカウント
+            let crossings = 0;
+            for(let i = x + 1; i < GRID_WIDTH; i++) {
+                if(grid[y][i] === 1 || grid[y][i] === 2 || grid[y][i] === 3) {
+                    crossings++;
+                }
+            }
+            return crossings % 2 === 1;
+        }
+
+        function calculateOccupancy() {
+            let totalPlayable = (GRID_WIDTH - 2) * (GRID_HEIGHT - 2);
+            let occupied = 0;
+            
+            for(let y = 1; y < GRID_HEIGHT-1; y++) {
+                for(let x = 1; x < GRID_WIDTH-1; x++) {
+                    if(grid[y][x] === 2) occupied++;
+                }
+            }
+            
+            occupancyRate = Math.round((occupied / totalPlayable) * 100);
+            updateInfo();
+        }
+
+        // 敵更新
+        function updateEnemies() {
+            enemies.forEach(enemy => {
+                enemy.x += enemy.vx;
+                enemy.y += enemy.vy;
+                
+                if(enemy.x <= 0 || enemy.x >= 640) enemy.vx = -enemy.vx;
+                if(enemy.y <= 0 || enemy.y >= 480) enemy.vy = -enemy.vy;
+            });
+        }
+
+        // 描画
+        function render() {
+            // 背景クリア
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, 640, 480);
+
+            // グリッド描画
+            for(let y = 0; y < GRID_HEIGHT; y++) {
+                for(let x = 0; x < GRID_WIDTH; x++) {
+                    const px = x * TILE_SIZE;
+                    const py = y * TILE_SIZE;
+                    
+                    if(grid[y][x] === 1) {
+                        // 境界線
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                    } else if(grid[y][x] === 2) {
+                        // 占有済み - バニー背景
+                        if(bunnyImage.complete) {
+                            ctx.drawImage(bunnyImage, px, py, TILE_SIZE, TILE_SIZE);
+                        } else {
+                            ctx.fillStyle = '#00ff00';
+                            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        }
+                    } else if(grid[y][x] === 3) {
+                        // ライン
+                        ctx.fillStyle = '#ffff00';
+                        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                    }
+                }
+            }
+
+            // プレイヤー描画
+            ctx.fillStyle = '#ff00ff';
+            ctx.fillRect(player.x * TILE_SIZE, player.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+
+            // ライン描画
+            if(player.drawing && player.linePoints.length > 1) {
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(player.linePoints[0].x * TILE_SIZE, player.linePoints[0].y * TILE_SIZE);
+                for(let i = 1; i < player.linePoints.length; i++) {
+                    ctx.lineTo(player.linePoints[i].x * TILE_SIZE, player.linePoints[i].y * TILE_SIZE);
+                }
+                ctx.stroke();
+            }
+
+            // 敵描画
+            ctx.fillStyle = '#ff0000';
+            enemies.forEach(enemy => {
+                ctx.fillRect(enemy.x, enemy.y, 10, 10);
+            });
+        }
+
+        function updateInfo() {
+            document.getElementById('occupancy').textContent = occupancyRate;
+        }
+
+        // ゲームループ
+        function gameLoop() {
+            if(!gameRunning) return;
+
+            updatePlayer();
+            updateEnemies();
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ゲーム開始
+        function startGame() {
+            gameRunning = true;
+            initGrid();
+            player.x = 1;
+            player.y = 30;
+            player.drawing = false;
+            player.linePoints = [];
+            updatePlayerState();
+            document.getElementById('status').textContent = 'ゲーム中';
+            gameLoop();
+        }
+
+        function resetGame() {
+            gameRunning = false;
+            initGrid();
+            render();
+            document.getElementById('status').textContent = '待機中';
+        }
+
+        // 初期化
+        initGrid();
+        render();
+        
+        console.log('Gals Panic Game Ready!');
+    </script>
+</body>
+</html>

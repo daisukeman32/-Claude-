@@ -1,0 +1,18 @@
+{
+  "name": "gals-panic-game",
+  "version": "1.0.0",
+  "description": "Gals Panic Complete Recreation Game",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^27.0.0",
+    "electron-builder": "^24.6.4"
+  }
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gals Panic Game</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        <div id="ui-overlay">
+            <div id="score-display">
+                <span>SCORE: <span id="score">0</span></span>
+                <span>LEVEL: <span id="level">1</span></span>
+                <span>LIVES: <span id="lives">3</span></span>
+                <span>TIME: <span id="time">120</span></span>
+            </div>
+            <div id="level-meter">
+                <div class="meter-bar">
+                    <div id="meter-fill" class="meter-fill"></div>
+                </div>
+                <span id="meter-level">1/20</span>
+            </div>
+        </div>
+        <div id="game-menu" class="menu-screen">
+            <h1>GALS PANIC</h1>
+            <button id="start-button">START GAME</button>
+            <button id="options-button">OPTIONS</button>
+            <div style="margin-top: 30px; font-size: 14px; text-align: left; max-width: 300px; margin-left: auto; margin-right: auto;">
+                <h3>操作方法:</h3>
+                <p>↑↓←→ / WASD: 移動</p>
+                <p>スペース / J: ライン描画開始</p>
+                <p>ESC: ポーズ</p>
+                <p style="margin-top: 10px; color: #ffff00;">境界線(白枠)上でスペースを押してライン描画を開始し、敵を囲んで領域を奪いましょう！</p>
+            </div>
+        </div>
+        <div id="game-over" class="menu-screen" style="display: none;">
+            <h2>GAME OVER</h2>
+            <p>FINAL SCORE: <span id="final-score">0</span></p>
+            <button id="restart-button">PLAY AGAIN</button>
+            <button id="menu-button">MAIN MENU</button>
+        </div>
+    </div>
+
+    <script src="src/core/Game.js"></script>
+    <script src="src/core/GameState.js"></script>
+    <script src="src/core/InputManager.js"></script>
+    <script src="src/entities/Player.js"></script>
+    <script src="src/systems/Territory.js"></script>
+    <script src="src/systems/Collision.js"></script>
+    <script src="src/systems/Rendering.js"></script>
+    <script src="src/entities/enemies/SnakeBoss.js"></script>
+    <script src="src/entities/enemies/NucleusBoss.js"></script>
+    <script src="src/entities/enemies/ZigzagBoss.js"></script>
+    <script src="src/main.js"></script>
+</body>
+</html>

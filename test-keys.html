@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>キーテスト</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            color: #fff;
+            font-family: monospace;
+            font-size: 18px;
+        }
+        canvas {
+            border: 2px solid #fff;
+            background: #111;
+        }
+        #info {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>キー入力テスト</h1>
+    <canvas id="canvas" width="640" height="480"></canvas>
+    <div id="info">
+        <div>矢印キーまたはWASDで移動してください</div>
+        <div>スペースキーでライン描画</div>
+        <div id="keyStatus">押されたキー: なし</div>
+        <div id="playerPos">プレイヤー位置: (320, 240)</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const keyStatus = document.getElementById('keyStatus');
+        const playerPos = document.getElementById('playerPos');
+
+        let player = { x: 320, y: 240, size: 20 };
+        let drawing = false;
+        let linePoints = [];
+
+        // キー入力検出
+        document.addEventListener('keydown', (e) => {
+            keyStatus.textContent = `押されたキー: ${e.key} (${e.code})`;
+            
+            const speed = 5;
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    player.y -= speed;
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    player.y += speed;
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    player.x -= speed;
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    player.x += speed;
+                    break;
+                case ' ':
+                    drawing = !drawing;
+                    if (drawing) {
+                        linePoints = [{x: player.x, y: player.y}];
+                        keyStatus.textContent = 'ライン描画開始！';
+                    } else {
+                        keyStatus.textContent = 'ライン描画終了！';
+                    }
+                    e.preventDefault();
+                    break;
+            }
+
+            // 画面内に制限
+            player.x = Math.max(10, Math.min(630, player.x));
+            player.y = Math.max(10, Math.min(470, player.y));
+            
+            playerPos.textContent = `プレイヤー位置: (${player.x}, ${player.y})`;
+            
+            if (drawing) {
+                linePoints.push({x: player.x, y: player.y});
+            }
+            
+            draw();
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === ' ') {
+                keyStatus.textContent = 'キー離された: スペース';
+            }
+        });
+
+        function draw() {
+            // 背景クリア
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, 640, 480);
+
+            // プレイヤー描画
+            ctx.fillStyle = '#ff00ff';
+            ctx.fillRect(player.x - player.size/2, player.y - player.size/2, player.size, player.size);
+
+            // ライン描画
+            if (linePoints.length > 1) {
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(linePoints[0].x, linePoints[0].y);
+                for (let i = 1; i < linePoints.length; i++) {
+                    ctx.lineTo(linePoints[i].x, linePoints[i].y);
+                }
+                ctx.stroke();
+            }
+
+            // 描画状態表示
+            ctx.fillStyle = '#fff';
+            ctx.font = '16px monospace';
+            ctx.fillText(`Drawing: ${drawing}`, 10, 30);
+            ctx.fillText(`Line points: ${linePoints.length}`, 10, 50);
+        }
+
+        // 初期描画
+        draw();
+        
+        // フォーカス確保
+        canvas.focus();
+        canvas.setAttribute('tabindex', '0');
+        canvas.addEventListener('click', () => canvas.focus());
+        
+        console.log('キーテスト開始');
+    </script>
+</body>
+</html>

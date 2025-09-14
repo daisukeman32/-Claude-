@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+        }
+        .bunny {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        // キャラクターの画像データ（Base64エンコード）
+        const bunnyImage = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPCEtLSBCdW5ueSBib2R5IC0tPgogIDxlbGxpcHNlIGN4PSI2MCIgY3k9IjcwIiByeD0iMzUiIHJ5PSIzMCIgZmlsbD0iI2ZmZTRiNSIgc3Ryb2tlPSIjNGE0YTRhIiBzdHJva2Utd2lkdGg9IjMiLz4KICAKICA8IS0tIEJ1bm55IGVhcnMgLS0+CiAgPGVsbGlwc2UgY3g9IjQ1IiBjeT0iMzAiIHJ4PSI4IiByeT0iMjAiIGZpbGw9IiNmZmU0YjUiIHN0cm9rZT0iIzRhNGE0YSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPGVsbGlwc2UgY3g9Ijc1IiBjeT0iMzAiIHJ4PSI4IiByeT0iMjAiIGZpbGw9IiNmZmU0YjUiIHN0cm9rZT0iIzRhNGE0YSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPGVsbGlwc2UgY3g9IjQ1IiBjeT0iMzAiIHJ4PSI0IiByeT0iMTAiIGZpbGw9IiNmZmI2YzEiLz4KICA8ZWxsaXBzZSBjeD0iNzUiIGN5PSIzMCIgcng9IjQiIHJ5PSIxMCIgZmlsbD0iI2ZmYjZjMSIvPgogIAogIDwhLS0gU3VuZ2xhc3NlcyAtLT4KICA8cmVjdCB4PSIzNSIgeT0iNjAiIHdpZHRoPSI1MCIgaGVpZ2h0PSIxNSIgcng9IjMiIGZpbGw9IiMyMjIiLz4KICA8cmVjdCB4PSIzOCIgeT0iNjIiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxMSIgcng9IjIiIGZpbGw9IiM0NDQiLz4KICA8cmVjdCB4PSI2NCIgeT0iNjIiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxMSIgcng9IjIiIGZpbGw9IiM0NDQiLz4KICA8bGluZSB4MT0iNTYiIHkxPSI2NyIgeDI9IjY0IiB5Mj0iNjciIHN0cm9rZT0iIzIyMiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgCiAgPCEtLSBTbWlsZSAtLT4KICA8cGF0aCBkPSJNIDU1IDgwIFEgNjAgODUgNjUgODAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhNGE0YSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAKICA8IS0tIEFybSBnZXN0dXJlIC0tPgogIDxlbGxpcHNlIGN4PSIyNSIgY3k9IjkwIiByeD0iMTUiIHJ5PSIxMCIgZmlsbD0iI2ZmZTRiNSIgc3Ryb2tlPSIjNGE0YTRhIiBzdHJva2Utd2lkdGg9IjMiIHRyYW5zZm9ybT0icm90YXRlKC0zMCAyNSA5MCkiLz4KICAKICA8IS0tIFBpbmsgYWNjZW50cyBvbiBzdW5nbGFzc2VzIC0tPgogIDxsaW5lIHgxPSIzMCIgeTE9IjY1IiB4Mj0iMzUiIHkyPSI2NSIgc3Ryb2tlPSIjZmY2OWI0IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8bGluZSB4MT0iMzAiIHkxPSI3MCIgeDI9IjM1IiB5Mj0iNzAiIHN0cm9rZT0iI2ZmNjliNCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPGxpbmUgeDE9Ijg1IiB5MT0iNjUiIHgyPSI5MCIgeTI9IjY1IiBzdHJva2U9IiNmZjY5YjQiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxsaW5lIHgxPSI4NSIgeTE9IjcwIiB4Mj0iOTAiIHkyPSI3MCIgc3Ryb2tlPSIjZmY2OWI0IiBzdHJva2Utd2lkdGg9IjMiLz4KPC9zdmc+';
+
+        // ランダムな位置にバニーを配置
+        function createBunny() {
+            const bunny = document.createElement('img');
+            bunny.src = bunnyImage;
+            bunny.className = 'bunny';
+            bunny.style.left = Math.random() * (window.innerWidth - 120) + 'px';
+            bunny.style.top = Math.random() * (window.innerHeight - 120) + 'px';
+            bunny.style.transform = `rotate(${Math.random() * 360}deg)`;
+            document.body.appendChild(bunny);
+        }
+
+        // 複数のバニーを配置
+        for (let i = 0; i < 20; i++) {
+            createBunny();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Gals Panic Simple</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            color: #fff;
+            font-family: monospace;
+        }
+        canvas {
+            border: 2px solid #fff;
+            background: #111;
+        }
+        #controls {
+            margin-top: 10px;
+        }
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            font-size: 16px;
+            background: #333;
+            color: #fff;
+            border: 1px solid #fff;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <h1>Gals Panic Game</h1>
+    <canvas id="gameCanvas" width="640" height="480"></canvas>
+    <div id="controls">
+        <button onclick="startGame()">START GAME</button>
+        <div>矢印キー: 移動 | スペース: ライン描画</div>
+    </div>
+
+    <script>
+        // ゲームの状態
+        let gameRunning = false;
+        let player = { x: 20, y: 240, size: 8, drawing: false, linePoints: [] };
+        let keys = {};
+        let territory = [];
+        let enemies = [{ x: 300, y: 200, vx: 1, vy: 0.5 }];
+
+        // Canvas設定
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 領域初期化（境界線を作成）
+        function initTerritory() {
+            territory = [];
+            for(let y = 0; y < 60; y++) {
+                territory[y] = [];
+                for(let x = 0; x < 80; x++) {
+                    if(x === 0 || x === 79 || y === 0 || y === 59) {
+                        territory[y][x] = 1; // 境界線
+                    } else {
+                        territory[y][x] = 0; // 空白
+                    }
+                }
+            }
+        }
+
+        // キー入力
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if(e.key === ' ') e.preventDefault();
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+            if(e.key === ' ') e.preventDefault();
+        });
+
+        // プレイヤー更新
+        function updatePlayer() {
+            let dx = 0, dy = 0;
+            if(keys['ArrowLeft']) dx = -2;
+            if(keys['ArrowRight']) dx = 2;
+            if(keys['ArrowUp']) dy = -2;
+            if(keys['ArrowDown']) dy = 2;
+
+            // 移動
+            player.x += dx;
+            player.y += dy;
+
+            // 境界内に制限
+            player.x = Math.max(8, Math.min(632, player.x));
+            player.y = Math.max(8, Math.min(472, player.y));
+
+            // スペースでライン描画開始/終了
+            if(keys[' '] && !player.spacePressed) {
+                if(!player.drawing) {
+                    player.drawing = true;
+                    player.linePoints = [{x: player.x, y: player.y}];
+                } else {
+                    player.drawing = false;
+                    // 簡易陣取り（ここでは単純に描いた線の領域を塗りつぶし）
+                    if(player.linePoints.length > 10) {
+                        console.log('Territory captured!');
+                    }
+                    player.linePoints = [];
+                }
+            }
+            player.spacePressed = keys[' '];
+
+            // ライン描画中
+            if(player.drawing) {
+                player.linePoints.push({x: player.x, y: player.y});
+            }
+        }
+
+        // 敵更新
+        function updateEnemies() {
+            enemies.forEach(enemy => {
+                enemy.x += enemy.vx;
+                enemy.y += enemy.vy;
+                
+                // 壁でバウンド
+                if(enemy.x <= 0 || enemy.x >= 640) enemy.vx = -enemy.vx;
+                if(enemy.y <= 0 || enemy.y >= 480) enemy.vy = -enemy.vy;
+            });
+        }
+
+        // 描画
+        function render() {
+            // 画面クリア
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, 640, 480);
+
+            // 境界線描画
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(0, 0, 640, 480);
+
+            // プレイヤー描画
+            ctx.fillStyle = '#ff00ff';
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+
+            // ライン描画
+            if(player.linePoints.length > 1) {
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(player.linePoints[0].x, player.linePoints[0].y);
+                for(let i = 1; i < player.linePoints.length; i++) {
+                    ctx.lineTo(player.linePoints[i].x, player.linePoints[i].y);
+                }
+                ctx.stroke();
+            }
+
+            // 敵描画
+            ctx.fillStyle = '#ff0000';
+            enemies.forEach(enemy => {
+                ctx.fillRect(enemy.x, enemy.y, 10, 10);
+            });
+
+            // 状態表示
+            ctx.fillStyle = '#fff';
+            ctx.font = '16px monospace';
+            ctx.fillText(`Drawing: ${player.drawing ? 'YES' : 'NO'}`, 10, 30);
+            ctx.fillText(`Line Points: ${player.linePoints.length}`, 10, 50);
+        }
+
+        // ゲームループ
+        function gameLoop() {
+            if(!gameRunning) return;
+
+            updatePlayer();
+            updateEnemies();
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ゲーム開始
+        function startGame() {
+            gameRunning = true;
+            initTerritory();
+            gameLoop();
+            console.log('Game started!');
+        }
+
+        // 初期化
+        initTerritory();
+        render();
+    </script>
+</body>
+</html>
