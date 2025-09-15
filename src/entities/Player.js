@@ -37,7 +37,7 @@ class Player {
     }
 
     update(deltaTime, inputManager, territoryMap) {
-        if (!this.isAlive) return;
+        if (!this.isAlive) return false;
 
         // 無敵時間の更新
         if (this.invincible) {
@@ -46,6 +46,8 @@ class Player {
                 this.invincible = false;
             }
         }
+
+        let territoryCompleted = false; // 陣取り完了フラグ
 
         // 移動処理（working-game.htmlのロジックを移植）
         let moved = false;
@@ -61,9 +63,11 @@ class Player {
             this.x = newX;
             this.y = newY;
             
-            // ライン描画中なら点を追加
+            // ライン描画中なら点を追加（グリッド座標で記録）
             if (this.drawingLine) {
-                this.addLinePoint(this.x + this.width / 2, this.y + this.height / 2);
+                const gridX = Math.floor((this.x + this.width / 2) / territoryMap.tileSize);
+                const gridY = Math.floor((this.y + this.height / 2) / territoryMap.tileSize);
+                this.addLinePoint(gridX, gridY);
             }
             
             // プレイヤーの状態更新
@@ -90,9 +94,12 @@ class Player {
                 const result = this.completeLine(territoryMap);
                 if (result && result.success) {
                     console.log('陣取り成功！');
+                    territoryCompleted = true; // フラグを設定
                 }
             }
         }
+        
+        return territoryCompleted; // 陣取り完了フラグを返す
     }
 
     getCurrentSpeed() {
@@ -129,11 +136,11 @@ class Player {
 
     handleMainButton(territoryMap) {
         if (!this.drawingLine && (this.state === 'BORDER' || this.state === 'FILLED')) {
-            // ライン描画開始
+            // ライン描画開始（グリッド座標で記録）
             this.drawingLine = true;
-            const centerX = this.x + this.width / 2;
-            const centerY = this.y + this.height / 2;
-            this.linePoints = [{x: centerX, y: centerY}];
+            const gridX = Math.floor((this.x + this.width / 2) / territoryMap.tileSize);
+            const gridY = Math.floor((this.y + this.height / 2) / territoryMap.tileSize);
+            this.linePoints = [{x: gridX, y: gridY}];
             this.state = 'DRAWING_LINE';
         } else if (this.drawingLine) {
             // ライン描画終了 - 陣取り判定
@@ -142,16 +149,14 @@ class Player {
     }
 
     startDrawingLine(territoryMap) {
-        const centerX = this.x + this.width / 2;
-        const centerY = this.y + this.height / 2;
-        const tx = Math.floor(centerX / territoryMap.tileSize);
-        const ty = Math.floor(centerY / territoryMap.tileSize);
+        const gridX = Math.floor((this.x + this.width / 2) / territoryMap.tileSize);
+        const gridY = Math.floor((this.y + this.height / 2) / territoryMap.tileSize);
 
-        // 境界線上にいる場合はライン描画を開始
+        // 境界線上にいる場合はライン描画を開始（グリッド座標で記録）
         if (this.state === 'BORDER') {
             this.drawingLine = true;
             this.state = 'DRAWING_LINE';
-            this.linePoints = [{x: centerX, y: centerY}];
+            this.linePoints = [{x: gridX, y: gridY}];
         }
     }
 

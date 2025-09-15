@@ -40,20 +40,20 @@ class TerritorySystem {
         }
     }
 
-    // ライン完成時の領域計算（working-game.htmlの成功したロジックを移植）
+    // working-game.htmlの完全再現ロジック
     calculateNewTerritory(linePoints) {
-        // ラインをグリッドに描画
+        console.log('陣取り判定開始 - ラインポイント数:', linePoints.length);
+        
+        // 1. ラインをグリッドに描画（linePointsは既にグリッド座標）
         linePoints.forEach(point => {
-            const tx = Math.floor(point.x / this.tileSize);
-            const ty = Math.floor(point.y / this.tileSize);
-            if (tx >= 0 && tx < this.width && ty >= 0 && ty < this.height) {
-                if (this.getTile(tx, ty) === this.EMPTY) {
-                    this.setTile(tx, ty, this.LINE);
+            if (point.x >= 0 && point.x < this.width && point.y >= 0 && point.y < this.height) {
+                if (this.getTile(point.x, point.y) === this.EMPTY) {
+                    this.setTile(point.x, point.y, this.LINE);
                 }
             }
         });
 
-        // レイキャストで囲まれた領域を検出
+        // 2. 囲まれた領域を検出（working-game.htmlと同じロジック）
         let filled = [];
         for (let y = 1; y < this.height - 1; y++) {
             for (let x = 1; x < this.width - 1; x++) {
@@ -64,26 +64,43 @@ class TerritorySystem {
                 }
             }
         }
+        
+        // 異常に大きな領域の場合はエラーを防ぐ
+        if (filled.length > (this.width * this.height) / 2) {
+            console.warn('陣取り領域が異常に大きい:', filled.length, '/ 全体:', this.width * this.height);
+            // 異常に大きな場合は陣取りをキャンセル
+            filled = [];
+        }
 
-        // 囲まれた領域を塗りつぶし
+        console.log('囲まれたエリア数:', filled.length);
+
+        // 3. 囲まれた領域を塗りつぶし
         let totalNewlyFilled = filled.length;
         filled.forEach(point => {
             this.setTile(point.x, point.y, this.FILLED);
         });
 
-        // ラインを削除
-        this.clearLines();
+        // 4. ラインを削除
+        for (let y = 0; y < this.height; y++) {
+            for (let x = 0; x < this.width; x++) {
+                if (this.getTile(x, y) === this.LINE) {
+                    this.setTile(x, y, this.EMPTY);
+                }
+            }
+        }
 
+        const success = totalNewlyFilled > 0;
+        console.log('陣取り' + (success ? '成功' : '失敗') + '! 新たに占拠:', totalNewlyFilled);
+        
         return {
             totalFilled: this.calculateTotalFilled(),
             newlyFilled: totalNewlyFilled,
-            success: totalNewlyFilled > 0
+            success: success
         };
     }
 
-    // レイキャストで点が囲まれているかチェック
+    // working-game.htmlと完全同一のレイキャストロジック
     isPointEnclosed(x, y) {
-        // 右方向にレイを飛ばして境界線との交差数をカウント
         let crossings = 0;
         for (let i = x + 1; i < this.width; i++) {
             const tile = this.getTile(i, y);

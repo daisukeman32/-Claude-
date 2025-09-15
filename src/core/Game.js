@@ -130,21 +130,29 @@ class Game {
         // ゲーム状態更新
         this.gameState.update(deltaTime);
 
-        // プレイヤー更新
-        this.player.update(deltaTime, this.inputManager, this.territoryMap);
+        // プレイヤー更新と陣取り完了フラグの取得
+        const territoryCompleted = this.player.update(deltaTime, this.inputManager, this.territoryMap);
 
         // 敵更新
         this.gameState.enemies.forEach(enemy => {
             enemy.update(deltaTime, this.player, this.territoryMap);
         });
 
-        // 衝突検出
-        const collisions = this.collisionSystem.checkCollisions(
-            this.player,
-            this.gameState.enemies,
-            this.gameState.items,
-            this.territoryMap
-        );
+        // Gemini提案のOption1: 陣取り完了時の衝突判定遅延（保険）
+        console.log('territoryCompletedフラグ:', territoryCompleted);
+        let collisions = { playerHit: false, itemsCollected: [], enemiesDefeated: [] };
+        
+        if (!territoryCompleted) {
+            // 陣取り完了しなかったフレームのみ衝突判定を実行
+            collisions = this.collisionSystem.checkCollisions(
+                this.player,
+                this.gameState.enemies,
+                this.gameState.items,
+                this.territoryMap
+            );
+        } else {
+            console.log('陣取り完了フレーム: 衝突判定をスキップ');
+        }
 
         // プレイヤー死亡処理
         if (collisions.playerHit) {
