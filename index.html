@@ -3,56 +3,152 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gals Panic Game</title>
+    <title>RisaHelper</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div id="game-container">
-        <canvas id="game-canvas"></canvas>
-        <div id="ui-overlay">
-            <div id="score-display">
-                <span>SCORE: <span id="score">0</span></span>
-                <span>LEVEL: <span id="level">1</span></span>
-                <span>LIVES: <span id="lives">3</span></span>
-                <span>TIME: <span id="time">120</span></span>
-            </div>
-            <div id="level-meter">
-                <div class="meter-bar">
-                    <div id="meter-fill" class="meter-fill"></div>
-                </div>
-                <span id="meter-level">1/20</span>
-            </div>
+    <!-- カスタムタイトルバー -->
+    <div id="titlebar">
+        <div class="titlebar-drag">
+            <span class="app-icon">&#9881;</span>
+            <span class="app-title">RisaHelper</span>
         </div>
-        <div id="game-menu" class="menu-screen">
-            <h1>GALS PANIC</h1>
-            <button id="start-button">START GAME</button>
-            <button id="options-button">OPTIONS</button>
-            <div style="margin-top: 30px; font-size: 14px; text-align: left; max-width: 300px; margin-left: auto; margin-right: auto;">
-                <h3>操作方法:</h3>
-                <p>↑↓←→ / WASD: 移動</p>
-                <p>スペース / J: ライン描画開始</p>
-                <p>ESC: ポーズ</p>
-                <p style="margin-top: 10px; color: #ffff00;">境界線(白枠)上でスペースを押してライン描画を開始し、敵を囲んで領域を奪いましょう！</p>
-            </div>
-        </div>
-        <div id="game-over" class="menu-screen" style="display: none;">
-            <h2>GAME OVER</h2>
-            <p>FINAL SCORE: <span id="final-score">0</span></p>
-            <button id="restart-button">PLAY AGAIN</button>
-            <button id="menu-button">MAIN MENU</button>
+        <div class="titlebar-controls">
+            <button id="btn-minimize" class="titlebar-btn" onclick="window.api.windowMinimize()">&#8722;</button>
+            <button id="btn-maximize" class="titlebar-btn" onclick="window.api.windowMaximize()">&#9633;</button>
+            <button id="btn-close" class="titlebar-btn btn-close" onclick="window.api.windowClose()">&#10005;</button>
         </div>
     </div>
 
-    <script src="src/core/Game.js"></script>
-    <script src="src/core/GameState.js"></script>
-    <script src="src/core/InputManager.js"></script>
-    <script src="src/entities/Player.js"></script>
-    <script src="src/systems/Territory.js"></script>
-    <script src="src/systems/Collision.js"></script>
-    <script src="src/systems/Rendering.js"></script>
-    <script src="src/entities/enemies/SnakeBoss.js"></script>
-    <script src="src/entities/enemies/NucleusBoss.js"></script>
-    <script src="src/entities/enemies/ZigzagBoss.js"></script>
-    <script src="src/main.js"></script>
+    <!-- メインコンテンツ -->
+    <div id="app">
+        <!-- ヘッダー -->
+        <header id="header">
+            <h1>RisaHelper</h1>
+            <p class="subtitle">Memory Optimizer & System Monitor</p>
+        </header>
+
+        <!-- ダッシュボード -->
+        <div id="dashboard">
+            <!-- メモリゲージ -->
+            <div class="card card-main">
+                <div class="card-header">
+                    <h2>メモリ使用量</h2>
+                    <span id="memory-status" class="status-badge status-good">正常</span>
+                </div>
+                <div class="gauge-container">
+                    <svg class="gauge" viewBox="0 0 200 200">
+                        <circle class="gauge-bg" cx="100" cy="100" r="85" />
+                        <circle id="gauge-fill" class="gauge-fill" cx="100" cy="100" r="85" />
+                        <text id="gauge-text" class="gauge-text" x="100" y="95" text-anchor="middle">0%</text>
+                        <text id="gauge-detail" class="gauge-detail" x="100" y="120" text-anchor="middle">0 / 0 GB</text>
+                    </svg>
+                </div>
+                <div class="memory-bars">
+                    <div class="memory-bar-item">
+                        <span class="bar-label">使用中</span>
+                        <div class="bar-track">
+                            <div id="used-bar" class="bar-fill bar-used"></div>
+                        </div>
+                        <span id="used-text" class="bar-value">0 GB</span>
+                    </div>
+                    <div class="memory-bar-item">
+                        <span class="bar-label">空き</span>
+                        <div class="bar-track">
+                            <div id="free-bar" class="bar-fill bar-free"></div>
+                        </div>
+                        <span id="free-text" class="bar-value">0 GB</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- サイドパネル -->
+            <div class="side-panel">
+                <!-- 解放ボタン -->
+                <div class="card card-action">
+                    <button id="release-btn" class="release-button">
+                        <span class="release-icon">&#9889;</span>
+                        <span class="release-label">メモリを解放</span>
+                    </button>
+                    <div id="release-result" class="release-result hidden">
+                        <span id="freed-amount">0 MB</span> 解放しました
+                    </div>
+                </div>
+
+                <!-- CPU使用率 -->
+                <div class="card card-cpu">
+                    <div class="card-header">
+                        <h2>CPU使用率</h2>
+                    </div>
+                    <div class="cpu-display">
+                        <div class="cpu-bar-container">
+                            <div id="cpu-bar" class="cpu-bar"></div>
+                        </div>
+                        <span id="cpu-text" class="cpu-text">0%</span>
+                    </div>
+                </div>
+
+                <!-- システム情報 -->
+                <div class="card card-info">
+                    <div class="card-header">
+                        <h2>システム情報</h2>
+                    </div>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">OS</span>
+                            <span id="info-os" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">CPU</span>
+                            <span id="info-cpu" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">コア数</span>
+                            <span id="info-cores" class="info-value">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">稼働時間</span>
+                            <span id="info-uptime" class="info-value">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- プロセス一覧 -->
+        <div class="card card-processes">
+            <div class="card-header">
+                <h2>メモリ使用量 TOP プロセス</h2>
+                <button id="refresh-btn" class="refresh-button">更新</button>
+            </div>
+            <div class="process-table-wrapper">
+                <table class="process-table">
+                    <thead>
+                        <tr>
+                            <th>プロセス名</th>
+                            <th>PID</th>
+                            <th>メモリ</th>
+                            <th>CPU %</th>
+                            <th class="mem-bar-col">使用率</th>
+                        </tr>
+                    </thead>
+                    <tbody id="process-list">
+                        <tr><td colspan="5" class="loading-text">読み込み中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 自動更新トグル -->
+        <div class="auto-refresh">
+            <label class="toggle-label">
+                <input type="checkbox" id="auto-refresh-toggle" checked>
+                <span class="toggle-slider"></span>
+                <span>自動更新 (3秒)</span>
+            </label>
+        </div>
+    </div>
+
+    <script src="renderer.js"></script>
 </body>
 </html>
