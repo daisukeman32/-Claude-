@@ -6,17 +6,17 @@ let mainWindow;
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
-    height: 960,
+    height: 720,
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false
     },
     resizable: true,
     fullscreenable: true,
-    title: 'Gals Panic Game'
+    title: 'リズムの達人 - Rhythm Master'
   });
 
-  mainWindow.loadFile('index.html');
+  mainWindow.loadFile('rhythm/index.html');
 
   // 開発モードの場合はDevToolsを開く
   if (process.argv.includes('--dev')) {

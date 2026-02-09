@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>リズムの達人 - Rhythm Master</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas" width="960" height="540"></canvas>
+        <div id="loading">LOADING...</div>
+        <button id="fullscreen-btn" title="Toggle fullscreen">⛶ Fullscreen</button>
+    </div>
+
+    <!-- Game Scripts (load order matters) -->
+    <script src="js/AudioEngine.js"></script>
+    <script src="js/InputManager.js"></script>
+    <script src="js/Charts.js"></script>
+    <script src="js/Particles.js"></script>
+    <script src="js/Renderer.js"></script>
+    <script src="js/GameEngine.js"></script>
+    <script src="js/main.js"></script>
+
+    <script>
+        // Hide loading once game is ready
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('hidden');
+            }, 500);
+        });
+
+        // Fullscreen toggle
+        document.getElementById('fullscreen-btn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.getElementById('game-container').requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        // Handle window resize for canvas scaling
+        function handleResize() {
+            const canvas = document.getElementById('gameCanvas');
+            const container = document.getElementById('game-container');
+            const aspectRatio = 960 / 540;
+            const containerW = container.clientWidth;
+            const containerH = container.clientHeight;
+            const containerRatio = containerW / containerH;
+
+            if (containerRatio > aspectRatio) {
+                canvas.style.height = containerH + 'px';
+                canvas.style.width = (containerH * aspectRatio) + 'px';
+            } else {
+                canvas.style.width = containerW + 'px';
+                canvas.style.height = (containerW / aspectRatio) + 'px';
+            }
+        }
+
+        window.addEventListener('resize', handleResize);
+        handleResize();
+    </script>
+</body>
+</html>
